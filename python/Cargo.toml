@@ -1,0 +1,19 @@
+[package]
+name = "huella-py"
+version = "0.1.0"
+description = "Módulo de Python con el cálculo de emisiones de Huella"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "_huella"
+crate-type = ["cdylib"]
+
+[dependencies]
+huella-emissions = { path = "../crates/emissions" }
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
