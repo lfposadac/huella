@@ -1,0 +1,17 @@
+[package]
+name = "huella-emissions"
+version = "0.1.0"
+description = "Emisiones de gases de efecto invernadero de viajes de carga y su asignación a envíos (ISO 14083, GLEC)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = "2"
+
+[dev-dependencies]
+proptest = "1"
