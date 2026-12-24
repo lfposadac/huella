@@ -25,6 +25,7 @@ Fase 1 en curso: el núcleo de cálculo en Rust. El plan está en [docs/roadmap.
 | [docs/architecture.md](docs/architecture.md) | Piezas y por qué el cálculo es una sola librería |
 | [docs/roadmap.md](docs/roadmap.md) | Fases |
 | [docs/development.md](docs/development.md) | Cómo correrlo y probarlo |
+| [docs/ui.md](docs/ui.md) | Diseño de la interfaz del simulador |
 | [docs/adr/](docs/adr/) | Decisiones de arquitectura |
 
 ## Contacto
