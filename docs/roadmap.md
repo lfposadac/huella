@@ -9,7 +9,7 @@
 ## Fase 2: en todas partes
 
 - [x] Paquete de Python (PyO3): `huella.calculate` con diccionarios
-- [ ] WebAssembly y simulador en el navegador
+- [x] WebAssembly y simulador en el navegador (`web/`)
 
 ## Fase 3: operación
 
