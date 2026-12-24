@@ -1,0 +1,17 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "huella"
+version = "0.1.0"
+description = "Emisiones de viajes de carga y su asignación a envíos (ISO 14083, GLEC), con el mismo cálculo en Rust que usa toda Huella"
+requires-python = ">=3.10"
+license = { text = "Todos los derechos reservados" }
+
+[tool.maturin]
+module-name = "huella._huella"
+python-source = "pysrc"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

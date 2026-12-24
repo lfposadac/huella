@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/emissions"]
+members = ["crates/emissions", "python"]
 
 [workspace.package]
 edition = "2024"

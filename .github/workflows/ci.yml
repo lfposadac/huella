@@ -51,3 +51,25 @@ jobs:
       - run: cargo test --workspace --locked
       - name: cargo audit
         run: cargo install cargo-audit --locked && cargo audit
+
+  # Paquete de Python (PyO3): se compila con maturin y se prueba con pytest,
+  # incluidos los ejemplos de la documentación.
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: compilar e instalar
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install maturin pytest
+          VIRTUAL_ENV=$PWD/.venv .venv/bin/maturin develop --locked
+      - run: .venv/bin/python -m pytest -q
+      - name: ejemplos de la documentación
+        run: .venv/bin/python -c "import doctest, huella, sys; sys.exit(doctest.testmod(huella).failed)"
