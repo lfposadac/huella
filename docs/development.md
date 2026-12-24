@@ -31,3 +31,14 @@ calculate(
 ```
 
 El módulo es la misma librería de Rust: no hay una segunda implementación en Python.
+
+## Simulador web
+
+Requiere el target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`) y `wasm-bindgen-cli` de la misma versión que fija `wasm/Cargo.toml` (`cargo install wasm-bindgen-cli --version 0.2.130 --locked`).
+
+```bash
+cd web
+npm install
+npm run dev     # compila el cálculo a WebAssembly y abre el simulador
+npm test        # el mismo caso de prueba que la librería y el paquete de Python
+```
