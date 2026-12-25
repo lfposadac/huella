@@ -4,7 +4,7 @@ Logística para empresas de transporte de carga que calcula las emisiones de cad
 
 > **Proyecto de portafolio** con datos ficticios. Los factores de emisión que trae son una muestra marcada como tal: para reportar de verdad se cargan los de la fuente oficial vigente (GLEC Framework, UPME para combustibles en Colombia) y cada cálculo guarda la versión del factor que usó.
 
-**In English:** Huella is logistics software for freight carriers that works out the greenhouse-gas emissions of every trip and allocates them to each shipment following ISO 14083 and the GLEC Framework. The calculation lives in one Rust crate used from the Go API, from Python (data analysis) and from the browser (WebAssembly), so the number is the same everywhere.
+**In English:** Huella is logistics software for freight carriers that works out the greenhouse-gas emissions of every trip and allocates them to each shipment following ISO 14083 and the GLEC Framework. The calculation lives in one Rust crate that already runs from Python and in the browser (WebAssembly); a Go API comes next. Same crate, same number everywhere.
 
 ## Qué hace
 
@@ -13,9 +13,26 @@ Logística para empresas de transporte de carga que calcula las emisiones de cad
 - **Asignación a cada envío:** por toneladas-kilómetro, como pide ISO 14083 para carretera: el envío que más pesa y más lejos va carga más emisiones, y la suma de los envíos es exactamente la del viaje.
 - **Intensidad:** gramos de CO₂e por tonelada-kilómetro, para comparar viajes, rutas y vehículos.
 
+![Simulador en el navegador: emisiones del viaje, la ruta de cada envío y la asignación por toneladas-kilómetro](docs/img/simulador.png)
+
 ## Estado
 
-Fase 1 en curso: el núcleo de cálculo en Rust. El plan está en [docs/roadmap.md](docs/roadmap.md).
+Hecho: el cálculo en Rust, el paquete de Python y el simulador en el navegador, que corre esa misma librería compilada a WebAssembly. Sigue la API en Go con vehículos, rutas y viajes, y los reportes por cliente. El plan está en [docs/roadmap.md](docs/roadmap.md).
+
+## Pruébalo
+
+```bash
+cd web && npm install && npm run dev       # simulador en el navegador
+```
+
+```python
+from huella import calculate               # cd python && maturin develop
+
+calculate(
+    shipments=[{"id": "a", "mass_kg": 10_000, "distance_km": 400}],
+    intensity={"wtw_g_per_tkm": 80, "vehicle": "rígido 12 t", "source": "muestra", "version": "prueba"},
+)
+```
 
 ## Documentación
 
