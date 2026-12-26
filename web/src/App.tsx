@@ -81,7 +81,6 @@ export function App() {
 
       <main>
         <div className="intro">
-          <p className="eyebrow">{t('Viaje de carga')} · {t('camión')}</p>
           <h1>{t('Simulador de emisiones')}</h1>
           <p className="lead">{t('Calcula la huella de carbono de un viaje de carga y repártela entre sus envíos, con ISO 14083.')}</p>
         </div>

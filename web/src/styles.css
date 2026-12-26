@@ -1,6 +1,6 @@
-/* Huella: tablero de logística (Flexport, project44). Barra azul marino,
-   etiquetas en mayúsculas con fuente monoespaciada, cifras grandes y la
-   ruta dibujada. Verde solo para emisiones. Contraste AA en todo el texto. */
+/* Huella: tablero de logística. Barra azul marino, títulos en minúscula
+   inicial, cifras tabulares y la ruta dibujada. La monoespaciada queda solo
+   para los códigos de envío. Verde solo para emisiones. Contraste AA. */
 :root {
   --navy: #0b2545;
   --navy-2: #13315c;
@@ -30,14 +30,14 @@ body { margin: 0; }
 .brand { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-weight: 600; font-size: 1.15rem; }
 .brand svg { width: 1.6rem; height: 1.6rem; fill: var(--green-2); stroke: var(--green-2); }
 .brand svg path { fill: none; stroke-width: 2; stroke-dasharray: 3 2; }
-.crumb { margin: 0 auto 0 0; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: #c9d6ea; }
+.crumb { margin: 0 auto 0 0; font-size: 0.9rem; color: #c9d6ea; }
 .crumb span { margin: 0 0.4rem; color: #7f93b3; }
-.lang { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.1em; color: #fff; background: transparent; border: 1px solid #7f93b3; border-radius: 4px; padding: 0.3rem 0.7rem; cursor: pointer; }
+.lang { font-size: 0.85rem; font-weight: 600; color: #fff; background: transparent; border: 1px solid #7f93b3; border-radius: 4px; padding: 0.3rem 0.7rem; cursor: pointer; }
 .lang:hover { background: var(--navy-2); }
 
 main { max-width: 76rem; margin: 0 auto; padding: 1.75rem 1.5rem 3rem; }
-.eyebrow, .kpi-label, h2, th { font-family: var(--mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.eyebrow { margin: 0; }
+.kpi-label { font-size: 0.85rem; color: var(--muted); }
+th { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 h1 { margin: 0.25rem 0; font-size: 2rem; font-weight: 600; letter-spacing: -0.01em; }
 .lead { color: var(--muted); margin: 0 0 1.5rem; max-width: 44rem; }
 
@@ -54,7 +54,7 @@ h1 { margin: 0.25rem 0; font-size: 2rem; font-weight: 600; letter-spacing: -0.01
 .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .col { display: grid; gap: 1.5rem; min-width: 0; }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1.1rem 1.25rem 1.25rem; }
-h2 { margin: 0 0 0.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); color: var(--ink); }
+h2 { margin: 0 0 0.9rem; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
 .hint { color: var(--muted); font-size: 0.85rem; margin: -0.3rem 0 0.75rem; }
 
 .segmented { border: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -91,7 +91,7 @@ th { padding-top: 0; }
 .lanes .track { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 .lanes .leg { stroke: var(--blue); }
 .lanes .num { font-size: 0.85rem; color: var(--muted); text-align: right; }
-.ends { display: flex; justify-content: space-between; margin: 0.4rem 9.1rem 0 3.1rem; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.ends { display: flex; justify-content: space-between; margin: 0.4rem 9.1rem 0 3.1rem; font-size: 0.8rem; color: var(--muted); }
 
 .stack svg { width: 100%; height: 0.8rem; border-radius: 3px; display: block; }
 .stack .ttw { fill: var(--green); }

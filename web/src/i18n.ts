@@ -30,8 +30,6 @@ const en: Record<string, string> = {
     'The calculation runs in your browser with the same Rust library used across Huella.',
   'Cargando el cálculo…': 'Loading the calculation…',
   'Simulador': 'Simulator',
-  'Viaje de carga': 'Freight trip',
-  'camión': 'truck',
   'Manifiesto de envíos': 'Shipment manifest',
   'Ruta': 'Route',
   'Cada línea es un envío: el largo es su distancia y el grosor, su masa.': 'Each line is a shipment: its length is the distance and its thickness the mass.',
