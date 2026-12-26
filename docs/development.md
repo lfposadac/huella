@@ -42,3 +42,21 @@ npm install
 npm run dev     # compila el cálculo a WebAssembly y abre el simulador
 npm test        # el mismo caso de prueba que la librería y el paquete de Python
 ```
+
+## API y servicio de cálculo
+
+```bash
+# Servicio de cálculo (Rust)
+ENGINE_TOKEN=$(openssl rand -hex 32) PORT=8082 cargo run -p huella-http
+
+# API (Go), en otra terminal
+cd api
+DATABASE_URL=postgres://huella:huella@localhost:5432/huella API_TOKEN=$(openssl rand -hex 32) \
+  ENGINE_URL=http://localhost:8082 ENGINE_TOKEN=<el mismo token> go run .
+
+# Pruebas de integración: PostgreSQL y el servicio de cálculo reales
+TEST_DATABASE_URL=postgres://huella:huella@localhost:5432/huella_test TEST_ENGINE_URL=http://127.0.0.1:8082 \
+  TEST_ENGINE_TOKEN=<token> go test -race ./...
+```
+
+`TestOpenAPIMatchesRoutes` falla si una ruta no está en `api/openapi.yaml` o al revés.

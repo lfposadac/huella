@@ -14,5 +14,7 @@
 
 ## Fase 3: operación
 
-- [ ] API en Go: vehículos, rutas, viajes, envíos
-- [ ] Reporte por cliente y por periodo
+- [x] API en Go: clientes, factores con vigencia, viajes y envíos, calculados por el servicio de Rust
+- [ ] Vehículos y rutas como catálogos (hoy el viaje guarda el vehículo como texto)
+- [x] Reporte por cliente y por periodo, sin los envíos calculados con factores de muestra
+- [ ] Consola de operación en la web (viajes y reportes) y despliegue de la API

@@ -2,7 +2,7 @@
 
 ```
 web (React) ─┬─► API (Go) ─► PostgreSQL
-             │      └─► huella-emissions vía FFI de C o servicio
+             │      └─► huella-http (Rust, sin estado) ─► huella-emissions
              └─► huella-emissions en WebAssembly (simulador en el navegador)
 
 python/ (PyO3) ─► huella-emissions   (análisis de datos y notebooks)
@@ -13,7 +13,11 @@ python/ (PyO3) ─► huella-emissions   (análisis de datos y notebooks)
 | `crates/emissions` | Cálculo de emisiones de un viaje y asignación a envíos; sin red, sin base, sin reloj | 1 |
 | `python/` | Paquete de Python con el mismo cálculo (PyO3 + maturin) | 2 |
 | `web/` | Consola y simulador; el simulador corre el cálculo en WebAssembly | 2 |
-| `api/` | Vehículos, rutas, viajes, envíos y factores; guarda cada resultado con el factor que usó | 3 |
+| `crates/json` | Entrada y salida JSON del cálculo, la misma para el simulador y el servicio | 2 |
+| `crates/http` | Servicio HTTP sin estado del cálculo (`POST /v1/calculate`), con token | 3 |
+| `api/` | Clientes, factores con vigencia, viajes con sus envíos y reportes por cliente; guarda cada resultado con el factor que usó. Contrato en `api/openapi.yaml` | 3 |
+
+La API llama al servicio de Rust por HTTP, como Clutch con su motor de brackets, en lugar de enlazar la librería con FFI de C: el FFI exigiría `unsafe`, que el repositorio prohíbe (AGENTS.md, regla 7).
 
 ## Por qué una sola librería
 

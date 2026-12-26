@@ -17,7 +17,7 @@ Logística para empresas de transporte de carga que calcula las emisiones de cad
 
 ## Estado
 
-Hecho: el cálculo en Rust, la tabla de factores con vigencia, el paquete de Python y el simulador en el navegador, que corre esa misma librería compilada a WebAssembly. Pruébalo en <https://lfposadac.github.io/huella/>. Sigue la API en Go con vehículos, rutas y viajes, y los reportes por cliente. El plan está en [docs/roadmap.md](docs/roadmap.md).
+Hecho: el cálculo en Rust, la tabla de factores con vigencia, el paquete de Python, el simulador en el navegador (la misma librería compilada a WebAssembly) y la API en Go con viajes, envíos y reportes por cliente, que calcula con el mismo código a través de un servicio de Rust. Pruébalo en <https://lfposadac.github.io/huella/>. Sigue la consola de operación sobre la API. El plan está en [docs/roadmap.md](docs/roadmap.md).
 
 ## Pruébalo
 
