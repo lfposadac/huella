@@ -42,6 +42,10 @@ La suma de lo asignado es exactamente la emisión del viaje: el último envío r
 
 Los factores son datos con fuente, versión y unidad (litro, kilogramo o kWh). Valores de referencia del GLEC Framework para diésel, solo como orden de magnitud: alrededor de 2,7 kg CO₂e/L TTW y 3,4 a 3,5 kg CO₂e/L WTW según la versión. **No se usan sin cargar la tabla oficial vigente**; para Colombia, los factores de los combustibles nacionales (con su mezcla de biodiésel) los publica la UPME.
 
+La tabla se carga como CSV (`fuel,unit,ttw_kg_per_unit,wtt_kg_per_unit,valid_from,valid_to`) con `huella_emissions::table::FactorTable::parse_csv`, junto con su fuente y versión. Cada fila tiene un periodo de vigencia; los periodos de un mismo combustible no se pueden solapar, así que para la fecha de un viaje hay un solo factor. El factor que entrega la tabla lleva la fuente y la versión, y el resultado del cálculo las guarda. Si una fila está mal, la tabla completa se rechaza.
+
+El repositorio trae [data/factores-muestra.csv](../data/factores-muestra.csv), marcada como `muestra`, para probar el flujo. No sirve para reportes.
+
 ## Fuentes
 
 - ISO 14083:2023, *Greenhouse gases — Quantification and reporting of greenhouse gas emissions arising from transport chain operations*: <https://www.iso.org/standard/78864.html>

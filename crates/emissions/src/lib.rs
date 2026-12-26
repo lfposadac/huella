@@ -7,6 +7,8 @@
 
 use thiserror::Error;
 
+pub mod table;
+
 #[derive(Debug, Error, PartialEq)]
 pub enum Error {
     #[error("el viaje no tiene envíos")]

@@ -1,0 +1,7 @@
+# Tabla de MUESTRA: órdenes de magnitud para probar el flujo, no valores oficiales.
+# No se usa en reportes (AGENTS.md, regla 3). La tabla oficial (GLEC Framework,
+# UPME para los combustibles colombianos) se carga con el mismo formato.
+fuel,unit,ttw_kg_per_unit,wtt_kg_per_unit,valid_from,valid_to
+diesel_b10,litre,2.6,0.7,2024-01-01,
+gnv,kilogram,2.7,0.5,2024-01-01,
+electricidad_red,kwh,0,0.13,2024-01-01,
