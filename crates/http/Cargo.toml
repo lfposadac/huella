@@ -1,0 +1,23 @@
+[package]
+name = "huella-http"
+version = "0.1.0"
+description = "Servicio HTTP sin estado del cálculo de Huella, para la API de Go"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = "0.8"
+huella-json = { path = "../json" }
+serde_json = "1"
+subtle = "2.6"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower = { version = "0.5", features = ["limit", "util"] }
+tower-http = { version = "0.7", features = ["limit", "timeout", "set-header"] }
+
+[dev-dependencies]
+http-body-util = "0.1"

@@ -1,0 +1,16 @@
+[package]
+name = "huella-json"
+version = "0.1.0"
+description = "Entrada y salida JSON del cálculo de Huella, compartidas por el simulador y el servicio HTTP"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+huella-emissions = { path = "../emissions" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
