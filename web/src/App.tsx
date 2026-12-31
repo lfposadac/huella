@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { calculate, load, type Input, type Result, type Shipment } from './engine'
+import { factorFor, UPME_GRID } from './factors'
 import { translate, type Lang } from './i18n'
 
 const sample = { source: 'muestra', version: 'orden de magnitud GLEC' }
@@ -21,7 +22,9 @@ export function App() {
   const t = (s: string) => translate(lang, s)
   const [loaded, setLoaded] = useState(false)
   const [basis, setBasis] = useState<'fuel' | 'intensity'>('fuel')
+  const [energy, setEnergy] = useState<'diesel' | 'grid'>('diesel')
   const [fuelUsed, setFuelUsed] = useState(120)
+  const [kwhUsed, setKwhUsed] = useState(260)
   const [ttw, setTtw] = useState(2.7)
   const [wtt, setWtt] = useState(0.7)
   const [intensity, setIntensity] = useState(80)
@@ -38,18 +41,29 @@ export function App() {
     document.documentElement.lang = lang
   }, [lang])
 
+  const today = new Date().toISOString().slice(0, 10)
+  const grid = factorFor(UPME_GRID.rows, 'electricidad_sin', today)
+
   const outcome = useMemo<{ result?: Result; error?: string }>(() => {
     if (!loaded) return {}
-    const input: Input =
-      basis === 'fuel'
-        ? { shipments, fuel: { fuel: 'diésel', unit: 'litre', used: fuelUsed, ttw_kg_per_unit: ttw, wtt_kg_per_unit: wtt, ...sample } }
-        : { shipments, intensity: { wtw_g_per_tkm: intensity, vehicle: 'camión rígido', ...sample } }
+    let input: Input
+    if (basis === 'intensity') {
+      input = { shipments, intensity: { wtw_g_per_tkm: intensity, vehicle: 'camión rígido', ...sample } }
+    } else if (energy === 'grid') {
+      if (!grid) return { error: 'No hay un factor de la red vigente para hoy' }
+      input = {
+        shipments,
+        fuel: { fuel: grid.fuel, unit: grid.unit, used: kwhUsed, ttw_kg_per_unit: grid.ttw_kg_per_unit, wtt_kg_per_unit: grid.wtt_kg_per_unit, source: UPME_GRID.source, version: UPME_GRID.version },
+      }
+    } else {
+      input = { shipments, fuel: { fuel: 'diésel', unit: 'litre', used: fuelUsed, ttw_kg_per_unit: ttw, wtt_kg_per_unit: wtt, ...sample } }
+    }
     try {
       return { result: calculate(input) }
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) }
     }
-  }, [loaded, basis, shipments, fuelUsed, ttw, wtt, intensity])
+  }, [loaded, basis, energy, grid, shipments, fuelUsed, kwhUsed, ttw, wtt, intensity])
 
   const update = (i: number, patch: Partial<Shipment>) => setShipments((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)))
   const nextId = () => String.fromCharCode(65 + (shipments.length % 26))
@@ -121,18 +135,47 @@ export function App() {
                   <span>{t('Intensidad del vehículo (dato por defecto)')}</span>
                 </label>
               </fieldset>
-              {basis === 'fuel' ? (
+              {basis === 'fuel' && (
+                <fieldset className="segmented">
+                  <legend className="sr-only">{t('Energía del vehículo')}</legend>
+                  <label>
+                    <input type="radio" name="energy" checked={energy === 'diesel'} onChange={() => setEnergy('diesel')} />
+                    <span>{t('Diésel')}</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="energy" checked={energy === 'grid'} onChange={() => setEnergy('grid')} />
+                    <span>{t('Eléctrico, red de Colombia')}</span>
+                  </label>
+                </fieldset>
+              )}
+              {basis === 'fuel' && energy === 'diesel' && (
                 <div className="row">
                   <NumberField label={t('Combustible usado (litros)')} value={fuelUsed} onChange={setFuelUsed} />
                   <NumberField label={t('Factor TTW (kg CO₂e por litro)')} value={ttw} onChange={setTtw} />
                   <NumberField label={t('Factor WTT (kg CO₂e por litro)')} value={wtt} onChange={setWtt} />
                 </div>
-              ) : (
+              )}
+              {basis === 'fuel' && energy === 'grid' && (
+                <div className="row">
+                  <NumberField label={t('Energía cargada (kWh)')} value={kwhUsed} onChange={setKwhUsed} />
+                  <div className="field fixed">
+                    <span>{t('Factor de la red (kg CO₂e por kWh)')}</span>
+                    <output>{grid ? fmt(grid.wtt_kg_per_unit, 3) : '—'}</output>
+                  </div>
+                </div>
+              )}
+              {basis === 'intensity' && (
                 <div className="row">
                   <NumberField label={t('Intensidad WTW (g CO₂e por t·km)')} value={intensity} onChange={setIntensity} />
                 </div>
               )}
-              <p className="warning">{t('Factores de muestra: sirven para probar, no para reportar. Para reportar se cargan los factores oficiales vigentes (GLEC Framework, UPME).')}</p>
+              {basis === 'fuel' && energy === 'grid' ? (
+                <p className="note">
+                  {t('Factor oficial de la UPME para inventarios de GEI (Resolución 085 de 2026, factor del año 2024), vigente hasta que se publique el siguiente. Cubre la generación; no incluye pérdidas de la red.')}
+                </p>
+              ) : (
+                <p className="warning">{t('Factores de muestra: sirven para probar, no para reportar. Para reportar se cargan los factores oficiales vigentes (GLEC Framework, UPME).')}</p>
+              )}
             </section>
 
             <section className="panel" aria-labelledby="manifest">

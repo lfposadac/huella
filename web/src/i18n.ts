@@ -8,6 +8,13 @@ const en: Record<string, string> = {
   'Combustible real (dato primario)': 'Actual fuel (primary data)',
   'Intensidad del vehículo (dato por defecto)': 'Vehicle intensity (default data)',
   'Combustible usado (litros)': 'Fuel used (litres)',
+  'Energía del vehículo': 'Vehicle energy',
+  'Diésel': 'Diesel',
+  'Eléctrico, red de Colombia': 'Electric, Colombian grid',
+  'Energía cargada (kWh)': 'Energy charged (kWh)',
+  'Factor de la red (kg CO₂e por kWh)': 'Grid factor (kg CO₂e per kWh)',
+  'Factor oficial de la UPME para inventarios de GEI (Resolución 085 de 2026, factor del año 2024), vigente hasta que se publique el siguiente. Cubre la generación; no incluye pérdidas de la red.':
+    'Official UPME factor for GHG inventories (Resolution 085 of 2026, 2024 factor), in force until the next one is published. It covers generation; grid losses are not included.',
   'Factor TTW (kg CO₂e por litro)': 'TTW factor (kg CO₂e per litre)',
   'Factor WTT (kg CO₂e por litro)': 'WTT factor (kg CO₂e per litre)',
   'Intensidad WTW (g CO₂e por t·km)': 'WTW intensity (g CO₂e per t·km)',

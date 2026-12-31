@@ -1,0 +1,18 @@
+# Factor de emisión del Sistema Interconectado Nacional (SIN) de Colombia para
+# inventarios de GEI, en kg CO2e por kWh consumido de la red. Fuente oficial: UPME.
+# - 2024: Resolución UPME 000085 del 23 de febrero de 2026, artículo 1, literal B
+#   (0.220 tCO2eq/MWh): https://docs.upme.gov.co/Normatividad/085_2026.pdf
+# - 2019 a 2023: calculadora FECOC de la UPME, datos de "Electricidad - año N"
+#   (https://app.upme.gov.co/Calculadora_Emisiones1/new/js/variables.js); el de
+#   2023 coincide con la cartilla UPME del factor 2023 (0.177 tCO2eq/MWh).
+# Verificado el 2026-12-31. Un vehículo eléctrico no emite en el tubo de escape:
+# TTW = 0 y todo el factor va en WTT (docs/methodology.md, «Electricidad»).
+# El factor de cada año aplica a los viajes de ese año; el último publicado sigue
+# vigente hasta que la UPME publique el siguiente.
+fuel,unit,ttw_kg_per_unit,wtt_kg_per_unit,valid_from,valid_to
+electricidad_sin,kwh,0,0.166,2019-01-01,2019-12-31
+electricidad_sin,kwh,0,0.203,2020-01-01,2020-12-31
+electricidad_sin,kwh,0,0.126,2021-01-01,2021-12-31
+electricidad_sin,kwh,0,0.112,2022-01-01,2022-12-31
+electricidad_sin,kwh,0,0.177,2023-01-01,2023-12-31
+electricidad_sin,kwh,0,0.220,2024-01-01,

@@ -76,6 +76,8 @@ button.link { border: none; background: none; color: var(--blue); text-decoratio
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .add { margin-top: 0.9rem; padding: 0.5rem 1rem; border: 1px dashed var(--blue); border-radius: 4px; background: #f3f7ff; color: var(--blue); font-weight: 600; }
 .warning { color: var(--warn); background: var(--warn-bg); font-size: 0.85rem; border-left: 4px solid #c88a00; padding: 0.5rem 0.75rem; margin: 1rem 0 0; }
+.note { color: var(--green); background: #e8f5ee; font-size: 0.85rem; border-left: 4px solid var(--green); padding: 0.5rem 0.75rem; margin: 1rem 0 0; }
+.field.fixed output { font-variant-numeric: tabular-nums; font-family: var(--mono); padding: 0.45rem 0; }
 .error { color: var(--danger); border-left: 4px solid var(--danger); background: #fdecec; padding: 0.5rem 0.75rem; }
 .status { color: var(--muted); }
 

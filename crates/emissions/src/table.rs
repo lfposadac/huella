@@ -281,4 +281,22 @@ gnv,kilogram,2.7,0.5,2024-01-01,
         assert!(t.factor("diesel_b10", d("2026-06-01")).is_some());
         assert!(t.from.is_sample());
     }
+
+    #[test]
+    fn official_upme_grid_table_loads_with_one_factor_per_year() {
+        let text = include_str!("../../../data/factores-upme-electricidad.csv");
+        let from = FactorSource {
+            source: "UPME".into(),
+            version: "SIN 2019-2024 (Res. UPME 085 de 2026)".into(),
+        };
+        let t = FactorTable::parse_csv(text, from).expect("la tabla de la UPME es válida");
+        assert!(!t.from.is_sample());
+        let f = |day: &str| t.factor("electricidad_sin", d(day)).expect("hay factor");
+        assert_eq!(f("2023-07-01").wtt_kg_per_unit, 0.177);
+        assert_eq!(f("2024-03-01").wtt_kg_per_unit, 0.220);
+        // El último publicado sigue vigente hasta el siguiente.
+        assert_eq!(f("2026-12-31").wtt_kg_per_unit, 0.220);
+        assert_eq!(f("2026-12-31").ttw_kg_per_unit, 0.0);
+        assert!(t.factor("electricidad_sin", d("2018-12-31")).is_none());
+    }
 }

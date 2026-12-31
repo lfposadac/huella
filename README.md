@@ -2,7 +2,7 @@
 
 Logística para empresas de transporte de carga que calcula las emisiones de cada viaje y de cada envío: rutas, envíos y huella de carbono, con la metodología de ISO 14083 y el GLEC Framework.
 
-> **Proyecto de portafolio** con datos ficticios. Los factores de emisión que trae son una muestra marcada como tal: para reportar de verdad se cargan los de la fuente oficial vigente (GLEC Framework, UPME para combustibles en Colombia) y cada cálculo guarda la versión del factor que usó.
+> **Proyecto de portafolio** con datos ficticios. Trae el factor oficial de la red eléctrica de Colombia (UPME, 2019 a 2024); los de diésel y GNV todavía son una muestra marcada como tal, que no entra a los reportes, hasta cargar los del GLEC Framework. Cada cálculo guarda la fuente y la versión del factor que usó.
 
 **In English:** Huella is logistics software for freight carriers that works out the greenhouse-gas emissions of every trip and allocates them to each shipment following ISO 14083 and the GLEC Framework. The calculation lives in one Rust crate that already runs from Python and in the browser (WebAssembly); a Go API comes next. Same crate, same number everywhere.
 

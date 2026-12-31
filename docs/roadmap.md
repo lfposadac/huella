@@ -5,7 +5,8 @@
 - [x] Documentación, metodología y CI
 - [x] Emisiones de un viaje (dato primario y por defecto) y asignación por toneladas-kilómetro
 - [x] Tabla de factores con versión y vigencia (CSV validado, sin periodos solapados)
-- [ ] Cargar la tabla oficial verificada (GLEC Framework y UPME)
+- [x] Tabla oficial de la red eléctrica de Colombia (UPME, 2019 a 2024), en el simulador y cargable en la API (`scripts/load-factors.py`)
+- [ ] Diésel y GNV oficiales: WTT del GLEC Framework y TTW de la mezcla de biodiésel vigente
 
 ## Fase 2: en todas partes
 

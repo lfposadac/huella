@@ -5,5 +5,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // Las tablas de factores viven en data/, fuera de web/.
+  server: { fs: { allow: ['..'] } },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
 })

@@ -44,11 +44,29 @@ Los factores son datos con fuente, versión y unidad (litro, kilogramo o kWh). V
 
 La tabla se carga como CSV (`fuel,unit,ttw_kg_per_unit,wtt_kg_per_unit,valid_from,valid_to`) con `huella_emissions::table::FactorTable::parse_csv`, junto con su fuente y versión. Cada fila tiene un periodo de vigencia; los periodos de un mismo combustible no se pueden solapar, así que para la fecha de un viaje hay un solo factor. El factor que entrega la tabla lleva la fuente y la versión, y el resultado del cálculo las guarda. Si una fila está mal, la tabla completa se rechaza.
 
-El repositorio trae [data/factores-muestra.csv](../data/factores-muestra.csv), marcada como `muestra`, para probar el flujo. No sirve para reportes.
+El repositorio trae dos tablas:
+
+| Tabla | Fuente | Sirve para reportes |
+| --- | --- | --- |
+| [data/factores-upme-electricidad.csv](../data/factores-upme-electricidad.csv) | UPME: factor de emisión del Sistema Interconectado Nacional para inventarios de GEI, 2019 a 2024 | Sí |
+| [data/factores-muestra.csv](../data/factores-muestra.csv) | Muestra: órdenes de magnitud para diésel, GNV y electricidad | No |
+
+`scripts/load-factors.py` carga una tabla en la API (`POST /v1/factors`) con su fuente y su versión.
+
+### Electricidad
+
+Un camión eléctrico no emite en el tubo de escape: su TTW es cero y todo el factor de la red va en WTT. Para Colombia se usa el factor de la red para inventarios de GEI que publica la UPME cada año (0,220 kg CO₂e/kWh para 2024, Resolución UPME 000085 de 2026). El factor de un año aplica a los viajes de ese año y el último publicado sigue vigente hasta el siguiente.
+
+Límites: el factor de la UPME cubre las emisiones de la generación del Sistema Interconectado Nacional; no incluye las pérdidas de transmisión y distribución ni la cadena de suministro de los combustibles de las térmicas. Un reporte que necesite esas partes las agrega como otra fila de la tabla, con su fuente.
+
+### Pendiente: diésel y gas natural vehicular
+
+- **WTT**: los factores de producción y distribución de combustibles salen del GLEC Framework, que se descarga con registro en el sitio del Smart Freight Centre. Hasta leerlo en esa fuente, diésel y GNV siguen como muestra.
+- **TTW del diésel colombiano**: depende de la mezcla con biodiésel vigente y de cómo se reporte el CO₂ biogénico; los datos de composición de la calculadora FECOC de la UPME (por ejemplo, «Diesel B2») no corresponden a la mezcla actual.
 
 ## Fuentes
 
 - ISO 14083:2023, *Greenhouse gases — Quantification and reporting of greenhouse gas emissions arising from transport chain operations*: <https://www.iso.org/standard/78864.html>
 - Smart Freight Centre, *GLEC Framework*: <https://www.smartfreightcentre.org/en/our-programs/emissions-accounting/global-logistics-emissions-council/>
-
-Pendiente: verificar la tabla vigente del GLEC Framework y los factores de la UPME antes de usar factores que no sean de muestra.
+- UPME, Resolución 000085 del 23 de febrero de 2026, factor de emisión del SIN del año 2024: <https://docs.upme.gov.co/Normatividad/085_2026.pdf> (verificada el 31 de diciembre de 2026)
+- UPME, calculadora FECOC, factores de la red 2009 a 2023: <https://app.upme.gov.co/Calculadora_Emisiones1/new/calculadora.html> (verificada el 31 de diciembre de 2026)
