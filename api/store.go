@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"sort"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -71,3 +73,22 @@ func fuelFactor(ctx context.Context, q pgx.Tx, fuel, day string) (factor, error)
 }
 
 func trimmed(s string) string { return strings.TrimSpace(s) }
+
+// collect lee filas en structs por posición; nunca devuelve nil (JSON []).
+func collect[T any](rows pgx.Rows) ([]T, error) {
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[T])
+	if out == nil {
+		out = []T{}
+	}
+	return out, err
+}
+
+func isUnique(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && pe.Code == "23505"
+}
+
+func roundTo(v float64, decimals int) float64 {
+	p := math.Pow(10, float64(decimals))
+	return math.Round(v*p) / p
+}

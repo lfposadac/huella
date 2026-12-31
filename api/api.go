@@ -57,6 +57,13 @@ func (s *server) routes() http.Handler {
 		"POST /v1/trips":               s.createTrip,
 		"GET /v1/trips/{id}":           s.getTrip,
 		"GET /v1/reports/clients/{id}": s.clientReport,
+		"GET /v1/vehicles":             s.listVehicles,
+		"POST /v1/vehicles":            s.createVehicle,
+		"PATCH /v1/vehicles/{id}":      s.updateVehicle,
+		"GET /v1/routes":               s.listRoutes,
+		"POST /v1/routes":              s.createRoute,
+		"PATCH /v1/routes/{id}":        s.updateRoute,
+		"GET /v1/reports/vehicles":     s.vehiclesReport,
 	} {
 		mux.Handle(pattern, s.auth(s.json(h)))
 	}
@@ -67,6 +74,8 @@ func (s *server) routes() http.Handler {
 var routePatterns = []string{
 	"GET /healthz", "GET /v1/clients", "POST /v1/clients", "GET /v1/factors", "POST /v1/factors",
 	"POST /v1/trips", "GET /v1/trips/{id}", "GET /v1/reports/clients/{id}",
+	"GET /v1/vehicles", "POST /v1/vehicles", "PATCH /v1/vehicles/{id}",
+	"GET /v1/routes", "POST /v1/routes", "PATCH /v1/routes/{id}", "GET /v1/reports/vehicles",
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -239,16 +248,19 @@ func (s *server) createFactor(r *http.Request) (int, any, error) {
 // ---------- viajes ----------
 
 type shipmentIn struct {
-	ClientID   string  `json:"client_id"`
-	Reference  string  `json:"reference"`
-	MassKg     float64 `json:"mass_kg"`
-	DistanceKm float64 `json:"distance_km"`
+	ClientID  string  `json:"client_id"`
+	Reference string  `json:"reference"`
+	MassKg    float64 `json:"mass_kg"`
+	// DistanceKm puede faltar si el viaje lleva ruta: entonces es la de la ruta.
+	DistanceKm *float64 `json:"distance_km"`
 }
 
 type tripIn struct {
-	Date    string `json:"date"`
-	Vehicle string `json:"vehicle"`
-	Fuel    *struct {
+	Date      string  `json:"date"`
+	Vehicle   string  `json:"vehicle"`
+	VehicleID *string `json:"vehicle_id"`
+	RouteID   *string `json:"route_id"`
+	Fuel      *struct {
 		Fuel string  `json:"fuel"`
 		Used float64 `json:"used"`
 	} `json:"fuel"`
@@ -274,6 +286,8 @@ type tripOut struct {
 	ID           string        `json:"id"`
 	Date         string        `json:"date"`
 	Vehicle      string        `json:"vehicle"`
+	VehicleID    *string       `json:"vehicle_id"`
+	RouteID      *string       `json:"route_id"`
 	Basis        string        `json:"basis"`
 	FuelFactorID *string       `json:"fuel_factor_id"`
 	Method       string        `json:"method"`
@@ -292,8 +306,14 @@ func (in *tripIn) validate() error {
 	switch {
 	case !validDate(in.Date):
 		return bad("date: fecha AAAA-MM-DD")
-	case len([]rune(in.Vehicle)) < 2 || len([]rune(in.Vehicle)) > 80:
+	case (in.Vehicle == "") == (in.VehicleID == nil):
+		return bad("pasa el vehículo del catálogo (vehicle_id) o su descripción (vehicle), no los dos")
+	case in.VehicleID == nil && (len([]rune(in.Vehicle)) < 2 || len([]rune(in.Vehicle)) > 80):
 		return bad("vehicle: de 2 a 80 caracteres")
+	case in.VehicleID != nil && !uuidRE.MatchString(*in.VehicleID):
+		return bad("vehicle_id: no es un id")
+	case in.RouteID != nil && !uuidRE.MatchString(*in.RouteID):
+		return bad("route_id: no es un id")
 	case (in.Fuel == nil) == (in.Intensity == nil):
 		return bad("pasa exactamente una base: fuel o intensity")
 	case len(in.Shipments) == 0 || len(in.Shipments) > 1000:
@@ -306,7 +326,10 @@ func (in *tripIn) validate() error {
 		if !uuidRE.MatchString(sh.ClientID) || sh.Reference == "" || len(sh.Reference) > 60 || seen[sh.Reference] {
 			return bad("cada envío lleva client_id, y una referencia única de hasta 60 caracteres")
 		}
-		if !finite(sh.MassKg) || !finite(sh.DistanceKm) {
+		if sh.DistanceKm == nil && in.RouteID == nil {
+			return bad("cada envío lleva distance_km, salvo que el viaje lleve ruta")
+		}
+		if !finite(sh.MassKg) || (sh.DistanceKm != nil && !finite(*sh.DistanceKm)) {
 			return bad("mass_kg y distance_km son números finitos no negativos")
 		}
 		seen[sh.Reference] = true
@@ -324,9 +347,12 @@ func (s *server) createTrip(r *http.Request) (int, any, error) {
 	}
 	var id string
 	err := pgx.BeginFunc(r.Context(), s.db, func(tx pgx.Tx) error {
+		if err := resolveCatalog(r.Context(), tx, &in); err != nil {
+			return err
+		}
 		calc := calcInput{}
 		for _, sh := range in.Shipments {
-			calc.Shipments = append(calc.Shipments, calcShipment{ID: sh.Reference, MassKg: sh.MassKg, DistanceKm: sh.DistanceKm})
+			calc.Shipments = append(calc.Shipments, calcShipment{ID: sh.Reference, MassKg: sh.MassKg, DistanceKm: *sh.DistanceKm})
 		}
 		var factorID *string
 		var fuelUsed, intensity *float64
@@ -351,10 +377,10 @@ func (s *server) createTrip(r *http.Request) (int, any, error) {
 		if err != nil {
 			return err
 		}
-		if err := tx.QueryRow(r.Context(), `INSERT INTO trips (trip_date, vehicle, basis, fuel_factor_id, fuel_used, intensity_wtw_g_per_tkm,
-			method, source, version, sample, wtw_g, ttw_g, wtt_g, activity_tkm)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-			in.Date, in.Vehicle, basis, factorID, fuelUsed, intensity, res.Method, res.Source, res.Version, res.Sample,
+		if err := tx.QueryRow(r.Context(), `INSERT INTO trips (trip_date, vehicle, vehicle_id, route_id, basis, fuel_factor_id, fuel_used,
+			intensity_wtw_g_per_tkm, method, source, version, sample, wtw_g, ttw_g, wtt_g, activity_tkm)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
+			in.Date, in.Vehicle, in.VehicleID, in.RouteID, basis, factorID, fuelUsed, intensity, res.Method, res.Source, res.Version, res.Sample,
 			res.WTWG, res.TTWG, res.WTTG, res.Tkm).Scan(&id); err != nil {
 			return err
 		}
@@ -369,7 +395,7 @@ func (s *server) createTrip(r *http.Request) (int, any, error) {
 			}
 			a := res.Allocations[i]
 			if _, err := tx.Exec(r.Context(), `INSERT INTO shipments (trip_id, client_id, reference, mass_kg, distance_km, activity_tkm, wtw_g)
-				VALUES ($1,$2,$3,$4,$5,$6,$7)`, id, sh.ClientID, sh.Reference, sh.MassKg, sh.DistanceKm, a.Tkm, a.WTWG); err != nil {
+				VALUES ($1,$2,$3,$4,$5,$6,$7)`, id, sh.ClientID, sh.Reference, sh.MassKg, *sh.DistanceKm, a.Tkm, a.WTWG); err != nil {
 				return err
 			}
 		}
@@ -384,9 +410,10 @@ func (s *server) createTrip(r *http.Request) (int, any, error) {
 
 func (s *server) loadTrip(ctx context.Context, id string) (tripOut, error) {
 	var t tripOut
-	err := s.db.QueryRow(ctx, `SELECT id, trip_date::text, vehicle, basis, fuel_factor_id::text, method, source, version, sample,
-		wtw_g, ttw_g, wtt_g, activity_tkm FROM trips WHERE id=$1`, id).
-		Scan(&t.ID, &t.Date, &t.Vehicle, &t.Basis, &t.FuelFactorID, &t.Method, &t.Source, &t.Version, &t.Sample, &t.WTWG, &t.TTWG, &t.WTTG, &t.ActivityTkm)
+	err := s.db.QueryRow(ctx, `SELECT id, trip_date::text, vehicle, vehicle_id::text, route_id::text, basis, fuel_factor_id::text, method,
+		source, version, sample, wtw_g, ttw_g, wtt_g, activity_tkm FROM trips WHERE id=$1`, id).
+		Scan(&t.ID, &t.Date, &t.Vehicle, &t.VehicleID, &t.RouteID, &t.Basis, &t.FuelFactorID, &t.Method, &t.Source, &t.Version, &t.Sample,
+			&t.WTWG, &t.TTWG, &t.WTTG, &t.ActivityTkm)
 	if err != nil {
 		return t, err
 	}

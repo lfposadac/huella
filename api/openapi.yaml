@@ -57,6 +57,57 @@ paths:
         "200": { description: Reporte, content: { application/json: { schema: { $ref: "#/components/schemas/ClientReport" } } } }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /v1/vehicles:
+    get:
+      responses:
+        "200": { description: Vehículos, activos primero, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Vehicle" } } } } }
+    post:
+      description: La placa se guarda sin espacios ni guiones y en mayúsculas.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Vehicle" } } } }
+      responses:
+        "201": { description: Creado, content: { application/json: { schema: { $ref: "#/components/schemas/Vehicle" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/vehicles/{id}:
+    patch:
+      description: Activa o desactiva el vehículo. Uno inactivo no se usa en viajes nuevos; los viajes pasados no cambian.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ActiveInput" } } } }
+      responses:
+        "200": { description: Vehículo, content: { application/json: { schema: { $ref: "#/components/schemas/Vehicle" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/routes:
+    get:
+      responses:
+        "200": { description: Rutas, activas primero, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Route" } } } } }
+    post:
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Route" } } } }
+      responses:
+        "201": { description: Creada, content: { application/json: { schema: { $ref: "#/components/schemas/Route" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/routes/{id}:
+    patch:
+      description: Activa o desactiva la ruta.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ActiveInput" } } } }
+      responses:
+        "200": { description: Ruta, content: { application/json: { schema: { $ref: "#/components/schemas/Route" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/reports/vehicles:
+    get:
+      description: >-
+        Viajes, toneladas-kilómetro, emisiones e intensidad por vehículo del catálogo en un periodo. Lo calculado con
+        factores de muestra no se suma; se cuenta en sample_trips_excluded. La intensidad es el total de emisiones sobre
+        el total de toneladas-kilómetro.
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200": { description: Una fila por vehículo, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VehicleReport" } } } } }
+        "400": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }
@@ -84,11 +135,16 @@ components:
         version: { type: string }
     TripInput:
       type: object
-      required: [date, vehicle, shipments]
-      description: Exactamente una base, fuel (dato primario) o intensity (dato por defecto).
+      required: [date, shipments]
+      description: >-
+        Exactamente una base, fuel (dato primario) o intensity (dato por defecto), y el vehículo del catálogo
+        (vehicle_id) o su descripción (vehicle). Con vehicle_id y fuel, el combustible debe ser el del vehículo.
+        Con route_id, los envíos sin distance_km toman la distancia de la ruta.
       properties:
         date: { type: string, format: date }
-        vehicle: { type: string }
+        vehicle: { type: string, minLength: 2, maxLength: 80 }
+        vehicle_id: { type: string, format: uuid }
+        route_id: { type: string, format: uuid }
         fuel: { type: object, required: [fuel, used], properties: { fuel: { type: string }, used: { type: number, minimum: 0 } } }
         intensity:
           type: object
@@ -100,19 +156,21 @@ components:
           maxItems: 1000
           items:
             type: object
-            required: [client_id, reference, mass_kg, distance_km]
+            required: [client_id, reference, mass_kg]
             properties:
               client_id: { type: string, format: uuid }
               reference: { type: string, maxLength: 60 }
               mass_kg: { type: number, minimum: 0 }
-              distance_km: { type: number, minimum: 0 }
+              distance_km: { type: number, minimum: 0, description: Obligatoria si el viaje no lleva ruta }
     Trip:
       type: object
-      required: [id, date, vehicle, basis, method, source, version, sample, wtw_g, activity_tkm, shipments]
+      required: [id, date, vehicle, vehicle_id, route_id, basis, method, source, version, sample, wtw_g, activity_tkm, shipments]
       properties:
         id: { type: string, format: uuid }
         date: { type: string, format: date }
-        vehicle: { type: string }
+        vehicle: { type: string, description: El vehículo tal como estaba en el catálogo el día que se registró el viaje }
+        vehicle_id: { type: [string, "null"], format: uuid }
+        route_id: { type: [string, "null"], format: uuid }
         basis: { type: string, enum: [fuel, intensity] }
         fuel_factor_id: { type: [string, "null"], format: uuid }
         method: { type: string, enum: [primary_fuel, default_intensity] }
@@ -148,3 +206,40 @@ components:
         activity_tkm: { type: number }
         wtw_kg: { type: number }
         sample_shipments_excluded: { type: integer }
+    Vehicle:
+      type: object
+      required: [plate, description, body_type]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        plate: { type: string, pattern: "^[A-Za-z0-9 -]{3,14}$" }
+        description: { type: string, minLength: 2, maxLength: 80 }
+        body_type: { type: string, enum: [van, rigid_truck, tractor_trailer] }
+        fuel: { type: [string, "null"], pattern: "^[a-z0-9_]{2,40}$", description: Combustible que deben declarar sus viajes con dato primario }
+        payload_kg: { type: [number, "null"], exclusiveMinimum: 0 }
+        active: { type: boolean, readOnly: true }
+    Route:
+      type: object
+      required: [name, origin, destination, distance_km]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        name: { type: string, minLength: 2, maxLength: 80 }
+        origin: { type: string, minLength: 2, maxLength: 80 }
+        destination: { type: string, minLength: 2, maxLength: 80 }
+        distance_km: { type: number, exclusiveMinimum: 0 }
+        active: { type: boolean, readOnly: true }
+    ActiveInput:
+      type: object
+      required: [active]
+      properties: { active: { type: boolean } }
+    VehicleReport:
+      type: object
+      required: [vehicle_id, plate, description, trips, activity_tkm, wtw_kg, intensity_wtw_g_per_tkm, sample_trips_excluded]
+      properties:
+        vehicle_id: { type: string, format: uuid }
+        plate: { type: string }
+        description: { type: string }
+        trips: { type: integer }
+        activity_tkm: { type: number }
+        wtw_kg: { type: number }
+        intensity_wtw_g_per_tkm: { type: [number, "null"], description: wtw_g / activity_tkm del periodo, sin viajes de muestra }
+        sample_trips_excluded: { type: integer }

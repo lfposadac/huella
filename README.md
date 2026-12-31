@@ -4,7 +4,7 @@ Logística para empresas de transporte de carga que calcula las emisiones de cad
 
 > **Proyecto de portafolio** con datos ficticios. Trae el factor oficial de la red eléctrica de Colombia (UPME, 2019 a 2024); los de diésel y GNV todavía son una muestra marcada como tal, que no entra a los reportes, hasta cargar los del GLEC Framework. Cada cálculo guarda la fuente y la versión del factor que usó.
 
-**In English:** Huella is logistics software for freight carriers that works out the greenhouse-gas emissions of every trip and allocates them to each shipment following ISO 14083 and the GLEC Framework. The calculation lives in one Rust crate that already runs from Python and in the browser (WebAssembly); a Go API comes next. Same crate, same number everywhere.
+**In English:** Huella is logistics software for freight carriers that works out the greenhouse-gas emissions of every trip and allocates them to each shipment following ISO 14083 and the GLEC Framework. The calculation lives in one Rust crate that already runs from Python and in the browser (WebAssembly); a Go API stores clients, emission factors with validity periods, vehicle and route catalogs, trips and per-client and per-vehicle reports. Same crate, same number everywhere.
 
 ## Qué hace
 
@@ -17,7 +17,7 @@ Logística para empresas de transporte de carga que calcula las emisiones de cad
 
 ## Estado
 
-Hecho: el cálculo en Rust, la tabla de factores con vigencia, el paquete de Python, el simulador en el navegador (la misma librería compilada a WebAssembly) y la API en Go con viajes, envíos y reportes por cliente, que calcula con el mismo código a través de un servicio de Rust. Pruébalo en <https://lfposadac.github.io/huella/>. Sigue la consola de operación sobre la API. El plan está en [docs/roadmap.md](docs/roadmap.md).
+Hecho: el cálculo en Rust, la tabla de factores con vigencia, el paquete de Python, el simulador en el navegador (la misma librería compilada a WebAssembly) y la API en Go con catálogos de vehículos y rutas, viajes, envíos y reportes por cliente y por vehículo, que calcula con el mismo código a través de un servicio de Rust. Pruébalo en <https://lfposadac.github.io/huella/>. Sigue la consola de operación sobre la API. El plan está en [docs/roadmap.md](docs/roadmap.md).
 
 ## Pruébalo
 

@@ -158,6 +158,101 @@ func TestRejectsBadInputAndMissingToken(t *testing.T) {
 	e.expect(http.StatusNotFound, "GET", "/v1/trips/no-es-un-id", nil)
 }
 
+func TestCatalogVehiclesAndRoutes(t *testing.T) {
+	e := setup(t)
+	fuel := unique("diesel")
+	cid := e.expect(http.StatusCreated, "POST", "/v1/clients", map[string]any{"name": "Panela de Santander"})["id"]
+	e.expect(http.StatusCreated, "POST", "/v1/factors", map[string]any{"fuel": fuel, "unit": "litre", "ttw_kg_per_unit": 2.7, "wtt_kg_per_unit": 0.7,
+		"valid_from": "2026-01-01", "source": "GLEC Framework", "version": "3.1"})
+
+	plate := strings.ToUpper(rand.Text()[:6])
+	v := e.expect(http.StatusCreated, "POST", "/v1/vehicles", map[string]any{"plate": plate[:3] + "-" + plate[3:], "description": "Tractocamión 3S2",
+		"body_type": "tractor_trailer", "fuel": fuel, "payload_kg": 34000})
+	if v["plate"] != plate || v["active"] != true {
+		t.Fatalf("vehículo inesperado: %v", v)
+	}
+	e.expect(http.StatusConflict, "POST", "/v1/vehicles", map[string]any{"plate": plate, "description": "Otro", "body_type": "van"})
+	e.expect(http.StatusBadRequest, "POST", "/v1/vehicles", map[string]any{"plate": "AB", "description": "Corta", "body_type": "van"})
+	e.expect(http.StatusBadRequest, "POST", "/v1/vehicles", map[string]any{"plate": "XYZ987", "description": "Bus", "body_type": "bus"})
+	e.expect(http.StatusBadRequest, "POST", "/v1/vehicles", map[string]any{"plate": "XYZ988", "description": "Sin carga", "body_type": "van", "payload_kg": 0})
+
+	rt := e.expect(http.StatusCreated, "POST", "/v1/routes", map[string]any{"name": unique("Bogotá-Bucaramanga"), "origin": "Bogotá",
+		"destination": "Bucaramanga", "distance_km": 400})
+	e.expect(http.StatusBadRequest, "POST", "/v1/routes", map[string]any{"name": "Sin distancia", "origin": "Cali", "destination": "Buga", "distance_km": 0})
+
+	// Con ruta, el envío sin distancia toma la de la ruta; el vehículo queda en el viaje.
+	trip := e.expect(http.StatusCreated, "POST", "/v1/trips", map[string]any{
+		"date": "2026-04-02", "vehicle_id": v["id"], "route_id": rt["id"], "fuel": map[string]any{"fuel": fuel, "used": 120},
+		"shipments": []map[string]any{
+			{"client_id": cid, "reference": "P-1", "mass_kg": 10000},
+			{"client_id": cid, "reference": "P-2", "mass_kg": 5000, "distance_km": 200},
+		},
+	})
+	sh := trip["shipments"].([]any)
+	if trip["vehicle"] != plate+" · Tractocamión 3S2" || trip["vehicle_id"] != v["id"] || trip["route_id"] != rt["id"] ||
+		sh[0].(map[string]any)["distance_km"].(float64) != 400 || sh[1].(map[string]any)["distance_km"].(float64) != 200 {
+		t.Fatalf("viaje inesperado: %v", trip)
+	}
+	// 120 L × (2,7 + 0,7) kg/L = 408 kg; 4000 + 1000 tkm.
+	if trip["wtw_g"].(float64) != 408000 || trip["activity_tkm"].(float64) != 5000 {
+		t.Fatalf("cálculo inesperado: %v", trip)
+	}
+
+	// Otro combustible que el del vehículo, sin distancia ni ruta, o un vehículo inactivo: no.
+	e.expect(http.StatusBadRequest, "POST", "/v1/trips", map[string]any{"date": "2026-04-03", "vehicle_id": v["id"], "fuel": map[string]any{"fuel": "gnv", "used": 1},
+		"shipments": []map[string]any{{"client_id": cid, "reference": "X", "mass_kg": 1, "distance_km": 1}}})
+	e.expect(http.StatusBadRequest, "POST", "/v1/trips", map[string]any{"date": "2026-04-03", "vehicle": "Camión", "fuel": map[string]any{"fuel": fuel, "used": 1},
+		"shipments": []map[string]any{{"client_id": cid, "reference": "X", "mass_kg": 1}}})
+	e.expect(http.StatusBadRequest, "POST", "/v1/trips", map[string]any{"date": "2026-04-03", "vehicle": "Camión", "vehicle_id": v["id"],
+		"fuel": map[string]any{"fuel": fuel, "used": 1}, "shipments": []map[string]any{{"client_id": cid, "reference": "X", "mass_kg": 1, "distance_km": 1}}})
+
+	// Reporte por vehículo: emisiones, toneladas-kilómetro e intensidad del periodo.
+	var row map[string]any
+	status, _ := e.do("GET", "/v1/reports/vehicles?from=2026-04-01&to=2026-04-30", nil, testToken)
+	if status != http.StatusOK {
+		t.Fatalf("reporte: HTTP %d", status)
+	}
+	for _, r := range e.list("/v1/reports/vehicles?from=2026-04-01&to=2026-04-30") {
+		if r["vehicle_id"] == v["id"] {
+			row = r
+		}
+	}
+	if row == nil || row["trips"].(float64) != 1 || row["wtw_kg"].(float64) != 408 || row["intensity_wtw_g_per_tkm"].(float64) != 81.6 {
+		t.Fatalf("reporte por vehículo inesperado: %v", row)
+	}
+
+	off := e.expect(http.StatusOK, "PATCH", "/v1/vehicles/"+v["id"].(string), map[string]any{"active": false})
+	if off["active"] != false {
+		t.Fatalf("no quedó inactivo: %v", off)
+	}
+	e.expect(http.StatusBadRequest, "POST", "/v1/trips", map[string]any{"date": "2026-04-05", "vehicle_id": v["id"], "fuel": map[string]any{"fuel": fuel, "used": 1},
+		"shipments": []map[string]any{{"client_id": cid, "reference": "X", "mass_kg": 1, "distance_km": 1}}})
+	e.expect(http.StatusOK, "PATCH", "/v1/routes/"+rt["id"].(string), map[string]any{"active": false})
+	e.expect(http.StatusNotFound, "PATCH", "/v1/routes/00000000-0000-4000-8000-000000000000", map[string]any{"active": true})
+	// El viaje guardado no cambia aunque el catálogo cambie.
+	again := e.expect(http.StatusOK, "GET", "/v1/trips/"+trip["id"].(string), nil)
+	if again["vehicle"] != trip["vehicle"] {
+		t.Fatalf("el viaje cambió con el catálogo: %v", again)
+	}
+}
+
+// list hace un GET que devuelve un arreglo.
+func (e *env) list(path string) []map[string]any {
+	e.t.Helper()
+	req, _ := http.NewRequest("GET", e.ts.URL+path, nil)
+	req.Header.Set("Authorization", "Bearer "+testToken)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var out []map[string]any
+	if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
+		e.t.Fatal(err)
+	}
+	return out
+}
+
 // testLog: los errores internos se ven con go test -v.
 func testLog() io.Writer {
 	if testing.Verbose() {
