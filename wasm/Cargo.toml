@@ -15,4 +15,4 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 huella-json = { path = "../crates/json" }
-wasm-bindgen = "=0.2.130"
+wasm-bindgen = "=0.2.131"
